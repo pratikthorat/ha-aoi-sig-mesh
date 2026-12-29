@@ -85,6 +85,26 @@ def test_apply_status_prefers_target_and_keeps_lightness_while_off():
     assert state.on is False
 
 
+def test_tuya_0300_uses_onoff_for_power_even_when_a_level_is_reported():
+    state = NodeState()
+    quirks = quirks_for(0x07D0, 0x0300)
+
+    def report(opcode, params):
+        assert apply_status(state, msg(opcode, params), quirks=quirks) is not None
+
+    report(OP_CTL_STATUS, "0080a00f")
+    assert state == NodeState(lightness=0x8000, kelvin=4000)
+
+    report(OP_ONOFF_STATUS, "00")
+    report(OP_LIGHTNESS_STATUS, "0090")
+    report(OP_CTL_STATUS, "00a08c0a")
+    assert state == NodeState(on=False, lightness=0xA000, kelvin=2700)
+
+    report(OP_ONOFF_STATUS, "01")
+    report(OP_LIGHTNESS_STATUS, "0000")
+    assert state == NodeState(on=True, lightness=0xA000, kelvin=2700)
+
+
 def test_apply_status_ignores_other_and_malformed_messages():
     state = NodeState()
     assert apply_status(state, msg(0x8007, "05")) is None

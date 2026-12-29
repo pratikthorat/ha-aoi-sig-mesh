@@ -39,10 +39,12 @@ from custom_components.aoi_sig_mesh.light import (
 from custom_components.aoi_sig_mesh.mesh.models import (
     OP_CTL_TEMP_SET,
     OP_CTL_TEMP_SET_UNACK,
+    OP_LIGHTNESS_STATUS,
     OP_ONOFF_SET,
+    encode_opcode,
 )
 from custom_components.aoi_sig_mesh.mesh.node import KELVIN_DEFAULT_MAX, KELVIN_DEFAULT_MIN
-from tests.sim.mesh_sim import SimMesh, SimNode
+from tests.sim.mesh_sim import CLIENT, SimMesh, SimNode
 from tests.sim.sim_radio import SimRadio
 
 from .conftest import make_entry, node_data, setup_entry, until
@@ -70,6 +72,26 @@ async def test_the_bulb_is_a_tunable_white_light(hass: HomeAssistant, bulb_entry
     assert state.attributes[ATTR_SUPPORTED_COLOR_MODES] == [ColorMode.COLOR_TEMP]
     assert state.attributes[ATTR_MIN_COLOR_TEMP_KELVIN] == KELVIN_DEFAULT_MIN
     assert state.attributes[ATTR_MAX_COLOR_TEMP_KELVIN] == KELVIN_DEFAULT_MAX
+
+
+async def test_tuya_0300_stored_brightness_does_not_turn_the_light_back_on(
+    hass: HomeAssistant, sim: SimMesh, bulb: SimNode, radio: SimRadio
+) -> None:
+    radio.advertise()
+    entry = make_entry(("Desk lamp", {**node_data(bulb), "pid": 0x0300}))
+    coordinator = await setup_entry(hass, entry)
+    record = next(iter(coordinator.nodes.values()))
+    await until(lambda: record.confirmed.kelvin == bulb.kelvin)
+    assert record.confirmed.on is False
+
+    sim.send_access(bulb.unicast, CLIENT, encode_opcode(OP_LIGHTNESS_STATUS) + b"\x00\x80")
+    await until(lambda: record.confirmed.lightness == 0x8000)
+    assert record.confirmed.on is False
+    assert hass.states.get(LAMP).state == "off"
+
+    sim.local_change(bulb, True)
+    await until(lambda: hass.states.get(LAMP).state == "on")
+    await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_brightness_while_off_turns_the_bulb_on_first(

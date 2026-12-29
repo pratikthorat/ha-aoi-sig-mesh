@@ -634,10 +634,12 @@ class MeshCoordinator:
         record.available = True
         # Seen (above) whichever element spoke; the state only from the one owning the model.
         update = (
-            apply_status(record.state, message) if status_is_for(record.node, message) else None
+            apply_status(record.state, message, quirks=record.quirks)
+            if status_is_for(record.node, message)
+            else None
         )
         if update is not None:
-            apply_status(record.confirmed, message)
+            apply_status(record.confirmed, message, quirks=record.quirks)
             record.generation += 1  # a failed command no longer reverts over this
         self._notify(record.subentry_id)
         if update is not None and update.remaining_ms:

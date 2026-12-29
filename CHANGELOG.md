@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Keep Tuya PID 0x0300 lights off in Home Assistant when they report their stored brightness.
+
 ## 0.1.0
 
 First release.

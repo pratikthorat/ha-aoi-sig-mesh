@@ -9,11 +9,16 @@ def test_tuya_wildcard_covers_every_pid():
         assert Quirk.OFF_VIA_ONOFF in flags
         assert Quirk.ON_BEFORE_SET in flags
         assert Quirk.IGNORE_VENDOR_OPCODES in flags
+        assert Quirk.POWER_FROM_ONOFF not in flags
 
 
 def test_unknown_vendor_and_missing_cid_follow_the_spec():
     assert quirks_for(0x0059, 0x0001) is Quirk.NONE
     assert quirks_for(None, None) is Quirk.NONE
+
+
+def test_tuya_0300_retains_default_flags_and_reports_power_separately():
+    assert quirks_for(CID_TUYA, 0x0300) == quirks_for(CID_TUYA, None) | Quirk.POWER_FROM_ONOFF
 
 
 def test_exact_pid_entry_beats_the_wildcard(monkeypatch):
