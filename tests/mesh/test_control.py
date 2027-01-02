@@ -121,7 +121,12 @@ def test_apply_status_ignores_a_status_of_the_wrong_length(opcode, params):
         (OP_ONOFF_STATUS, "00013f", NodeState(on=True), None),
         (OP_ONOFF_STATUS, "01007f", NodeState(on=False), None),
         # present 0x1000 / 2700 K, target 0x8000 / 4000 K, 0x41 = 1 x 1 s
-        (OP_CTL_STATUS, "00108c0a0080a00f41", NodeState(True, 0x8000, 4000), 1000),
+        (
+            OP_CTL_STATUS,
+            "00108c0a0080a00f41",
+            NodeState(True, 0x8000, 4000, ctl_lightness=0x8000),
+            1000,
+        ),
         (OP_CTL_STATUS, "00108c0a0000a00f3f", NodeState(False, None, 4000), None),
         # present 2700 K, target 6500 K (Delta UV 0), 0x81 = 1 x 10 s
         (OP_CTL_TEMP_STATUS, "8c0a0000641900" + "0081", NodeState(kelvin=6500), 10_000),
