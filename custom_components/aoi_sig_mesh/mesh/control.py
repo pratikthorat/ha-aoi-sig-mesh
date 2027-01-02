@@ -62,6 +62,10 @@ class NodeState:
     kelvin: int | None = None
     hue: int | None = None
     saturation: int | None = None
+    # Keep each color model's reported intensity separate: CTL and HSL are
+    # independently refreshed, and their inactive values must not cross-contaminate.
+    hsl_lightness: int | None = None
+    ctl_lightness: int | None = None
 
 
 @dataclass(frozen=True)
@@ -130,6 +134,9 @@ def apply_status(
                 _level(ctl.present_lightness, ctl.target_lightness),
                 update_power=not onoff_authoritative,
             )
+            level = _level(ctl.present_lightness, ctl.target_lightness)
+            if level:
+                state.ctl_lightness = level
             state.kelvin = _level(ctl.present_kelvin, ctl.target_kelvin)
             return StatusUpdate(ctl.remaining_ms)
         if message.opcode == OP_CTL_TEMP_STATUS:
@@ -143,6 +150,9 @@ def apply_status(
                 _level(hsl.present_lightness, hsl.target_lightness),
                 update_power=not onoff_authoritative,
             )
+            level = _level(hsl.present_lightness, hsl.target_lightness)
+            if level:
+                state.hsl_lightness = level
             state.hue = _level(hsl.present_hue, hsl.target_hue)
             state.saturation = _level(hsl.present_saturation, hsl.target_saturation)
             return StatusUpdate(hsl.remaining_ms)

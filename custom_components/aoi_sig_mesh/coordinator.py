@@ -50,7 +50,7 @@ from .mesh.network import BeaconOutcome, MeshNetwork
 from .mesh.node import ROLE_HEALTH, ROLE_HSL, ROLE_LIGHTNESS, ROLE_ONOFF, MeshNode
 from .mesh.pdu import SecureBeacon
 from .mesh.proxy import AccessMessage, ProxyLink
-from .mesh.quirks import Quirk, is_vendor_opcode, quirks_for
+from .mesh.quirks import SENGLED_RGB_CID_PID, Quirk, is_vendor_opcode, quirks_for
 from .store import NetworkStore, StateSaver
 
 if TYPE_CHECKING:
@@ -967,8 +967,9 @@ class MeshCoordinator:
         kelvin: int | None = None,
         hue: int | None = None,
         saturation: int | None = None,
-        preserve_hsl_color: bool = False,
         transition_ms: int | None = None,
+        preserve_color: bool = False,
+        preserve_hsl_color: bool = False,
     ) -> None:
         record = self.nodes[subentry_id]
         if record.role == ROLE_SWITCH:  # a switch sends Generic OnOff only
@@ -979,8 +980,9 @@ class MeshCoordinator:
             lightness is not None
             and kelvin is None
             and ROLE_HSL in record.node.models
-            and preserve_hsl_color
             and hue is None
+            and preserve_hsl_color
+            and not preserve_color
         ):
             if record.state.hue is not None and record.state.saturation is not None:
                 hue = record.state.hue
@@ -992,6 +994,13 @@ class MeshCoordinator:
         record.state.on = True
         if lightness is not None:
             record.state.lightness = lightness
+            if (
+                getattr(record.node, "cid", None), getattr(record.node, "pid", None)
+            ) == SENGLED_RGB_CID_PID:
+                if kelvin is not None:
+                    record.state.ctl_lightness = lightness
+                elif hue is not None and saturation is not None:
+                    record.state.hsl_lightness = lightness
         if kelvin is not None and record.node.is_tunable:
             record.state.kelvin = max(record.node.kelvin_min, min(record.node.kelvin_max, kelvin))
         if hue is not None:
